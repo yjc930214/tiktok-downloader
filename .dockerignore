@@ -1,0 +1,7 @@
+.venv39/
+__pycache__/
+*.pyc
+.DS_Store
+downloads/
+.git/
+.env

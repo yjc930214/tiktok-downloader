@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TikTok 视频下载器</title>
+<style>
+  :root {
+    --bg: #0b0b12; --panel: #16161f; --panel-2: #1d1d29; --border: #2a2a3a;
+    --text: #f1f1f5; --muted: #9a9ab0; --accent: #fe2c55; --accent-2: #25f4ee;
+    --ok: #3ddc84; --err: #ff5252;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #2a0d18 0%, transparent 60%),
+                radial-gradient(900px 500px at -10% 110%, #06343f 0%, transparent 55%), var(--bg);
+    color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { text-align: center; margin-bottom: 28px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px var(--accent); }
+  .logo span { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 8px; font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type="text"] { flex: 1; min-width: 240px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 15px; outline: none; }
+  input[type="text"]:focus { border-color: var(--accent); }
+  button { cursor: pointer; border: none; border-radius: 10px; padding: 12px 18px; font-size: 15px; font-weight: 600; transition: transform .06s ease, opacity .15s ease, background .15s ease; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #e5264c; }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--accent-2); color: var(--accent-2); }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 14px; flex-wrap: wrap; }
+  .toolbar .left { display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--muted); font-size: 14px; }
+  label.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 14px; }
+  .checkbox { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border); background: var(--panel-2); display: inline-flex; align-items: center; justify-content: center; transition: all .12s ease; }
+  .checkbox.checked { background: var(--accent); border-color: var(--accent); }
+  .checkbox.checked::after { content: "\u2713"; color: #fff; font-size: 12px; font-weight: 700; }
+  .checkbox.indeterminate { background: var(--accent); border-color: var(--accent); }
+  .checkbox.indeterminate::after { content: "\u2013"; color: #fff; font-size: 14px; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .video { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; transition: border-color .15s ease; }
+  .video:hover { border-color: var(--accent); }
+  .video.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .thumb { position: relative; aspect-ratio: 9/16; background: #000; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .badge { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 6px; }
+  .thumb .check-wrap { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px; }
+  .meta { padding: 10px 12px 12px; }
+  .meta .title { font-size: 13px; line-height: 1.35; max-height: 38px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .meta .stats { color: var(--muted); font-size: 11px; margin-top: 6px; display: flex; gap: 10px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; }
+  .err { background: rgba(255,82,82,.1); border: 1px solid var(--err); color: #ffd0d0; padding: 12px 14px; border-radius: 10px; margin-top: 14px; font-size: 14px; }
+  .progress-card { margin-top: 22px; }
+  .bar { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .2s ease; }
+  .progress-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-overlay { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 50px 0; color: var(--muted); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--border); padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 50; opacity: 0; transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+  .toast.ok { border-color: var(--ok); }
+  .toast.err { border-color: var(--err); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .err-list { margin-top: 10px; font-size: 12px; color: #ffb3b3; max-height: 120px; overflow: auto; }
+  .err-list div { padding: 4px 0; border-bottom: 1px dashed rgba(255,82,82,.2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="dot"></span> Tik<span>视频下载器</span></div>
+    <div class="sub">输入 TikTok 用户主页链接，浏览并批量下载该用户的所有视频</div>
+  </header>
+  <div class="card">
+    <div class="input-row">
+      <input id="url" type="text" placeholder="https://www.tiktok.com/@meharwrites8776" />
+      <button id="fetchBtn" class="btn-primary" onclick="fetchVideos()">获取视频列表</button>
+    </div>
+    <div class="hint">支持完整链接、@username 或 username。视频通过 yt-dlp 获取，下载到本地 <code>downloads/&lt;用户名&gt;/</code> 目录。</div>
+    <div id="errBox"></div>
+  </div>
+  <div id="toolbar" class="toolbar" style="display:none;">
+    <div class="left">
+      <label class="check" onclick="toggleAll()">
+        <span id="allBox" class="checkbox checked"></span>
+        <span>全选</span>
+      </label>
+      <span id="countText" class="count"></span>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-ghost" onclick="invertSelection()">反选</button>
+      <button id="dlBtn" class="btn-primary" onclick="downloadSelected()">下载选中视频</button>
+    </div>
+  </div>
+  <div id="list"></div>
+  <div id="progress" class="card progress-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div style="font-weight:600;">下载进度</div>
+      <div id="progressPct" style="color:var(--muted); font-size:13px;"></div>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="progress-meta">
+      <span id="progressCurrent">准备中…</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div id="errList" class="err-list"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
